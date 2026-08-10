@@ -12,6 +12,11 @@ Thumbs.db
 *.log
 *.err
 
+# orphaned temp writes — tools/extract.js and friends write `<name>.tmp.<pid>.<hash>`
+# next to the real file and rename over it. An interrupted run leaves the temp
+# behind, and one of those was committed once already.
+*.tmp.*
+
 # dev render output
 sheet.png
 frog.png
