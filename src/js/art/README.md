@@ -14,6 +14,20 @@ Rebuild both with:
 npm run engine
 ```
 
+The engine comes from **`vendor/pixel-packages`**, a git submodule pinned to an
+exact commit. A fresh clone needs `git clone --recursive`, or `git submodule
+update --init` after the fact.
+
+Both generated files carry the commit they were built from:
+
+```
+built from pixel-packages @ 7b78cc70da9ae7d0677e7919317c40632b6a0b4a
+```
+
+`npm run engine:check` compares that stamp against the submodule and **exits 1
+if the committed output is stale**. That check exists because two copies of this
+renderer already drifted apart once with nothing to announce it.
+
 ## Why
 
 The renderer was originally extracted *out of this project* to give pixelfriend
@@ -39,14 +53,14 @@ content (this folder), instead of two copies of both.
 
 `pixbuf.js`, `faces.js`, `anim.js` and `renderer.js` look dead from inside this
 project, and from typagotchi's point of view they are. They are still the
-**upstream that pixelfriend's `packages/friend-engine/tools/extract.js` reads
-from** to build the package. Deleting them breaks that extraction.
+**upstream that `pixel-packages/friend-engine/tools/extract.js` reads from** to
+build the package. Deleting them breaks that extraction.
 
-That is a leftover of the original direction and it means mechanism currently
+That is a leftover of the original direction, and it means mechanism still
 round-trips: these files → friend-engine → `_engine.js` → back here. The clean
 end state is to make friend-engine's `src/` the hand-edited source, retire
-`extract.js`, and delete these four. That is a cross-repo change and has not
-been done yet.
+`extract.js`, and delete these four. Now that the packages have their own repo
+that is a smaller change than it was, but it has not been done.
 
 ## Both generated files are committed on purpose
 
