@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.models/
+.DS_Store
+Thumbs.db
+
+# Saves live in Electron's userData, not here — but exports land wherever you
+# put them, and a .buddysave is somebody's whole collection.
+*.buddysave
+
+# scratch output from testing
+*.log
+*.err
+
+# dev render output
+sheet.png
+frog.png
+dressed.png
+boards.png
+wizard.png
+studio-shot.png

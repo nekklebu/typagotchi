@@ -1,0 +1,390 @@
+/* =============================================================
+   Typing Buddy — UI chrome
+   Cozy dark, warm accents, chunky controls. The canvas does the
+   pixel art; everything around it stays soft so it doesn't fight.
+   ============================================================= */
+:root{
+  --bg:#15131f; --bg2:#1d1a2b; --panel:#241f36; --panel2:#2d2742;
+  --line:#3a3252; --line2:#4a4168;
+  --ink:#efeaff; --dim:#a49cc4; --dimmer:#7a7398;
+  --gold:#ffcf6b; --mint:#7ee0c0; --rose:#ff8fb0; --sky:#8fc4ff; --plum:#c78ff0;
+  --r-starter:#8f95ad; --r-common:#9fd8b0; --r-uncommon:#7fb0f0; --r-rare:#c78ff0; --r-epic:#ffcf6b;
+  --r-uber:#ff6fd8;
+  --mono:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); overflow:hidden;
+  font:13px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased; user-select:none; cursor:default;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+.hidden{display:none !important}
+b{font-weight:700}
+
+#app{display:flex;flex-direction:column;height:100%}
+
+/* =================================================================
+   DRAG REGIONS — read the comment in index.html first.
+   Only the stage drags the window. Everything the user needs to
+   click declares no-drag explicitly AND sits after the stage in DOM
+   order, because the native region is built by walking the DOM and
+   later declarations win. An element that simply omits the property
+   does NOT subtract — that was the bug that made the whole window,
+   menus included, behave like one giant title bar.
+   ================================================================= */
+#stage{-webkit-app-region:drag; order:2}
+#topbar{order:1}
+#hud{order:3}
+#topbar,#hud,#overlay,#crateModal,#toasts{-webkit-app-region:no-drag}
+
+/* =================================================================
+   GHOST MODE — the desktop-pet look.
+   The window itself is transparent, so the chrome stops taking
+   layout space and floats over the canvas instead; the window can
+   then be sized to exactly the pet. Chrome fades out entirely when
+   the mouse has been still for a few seconds, and wakes on hover.
+   ================================================================= */
+body.ghost,body.ghost #app,body.ghost #stage{background:transparent}
+body.ghost #app{position:relative}
+body.ghost #stage{position:absolute;inset:0}
+body.ghost #topbar,
+body.ghost #hud{
+  position:absolute;left:0;right:0;z-index:10;
+  background:#15131fc4;backdrop-filter:blur(9px);
+  transition:opacity .45s ease,transform .45s ease;
+}
+body.ghost #topbar{top:0;border-bottom:1px solid #ffffff14;border-radius:0 0 12px 12px}
+body.ghost #hud{bottom:0;border-top:1px solid #ffffff14;border-radius:12px 12px 0 0}
+/* Faded chrome must stay hit-testable, but hit-testable is not the same as
+   visible: opacity:0 still receives the pointer, `pointer-events:none` does
+   not. That distinction matters here, because the stage is an app-region drag
+   surface and drag regions swallow pointer events before JS sees them — with
+   pointer-events off, the mousemove meant to wake the bars never fired and the
+   UI became permanently unclickable. So: fade all the way out, keep the boxes
+   live, and let :hover bring them back with no JS involved.
+
+   Hovering either bar wakes both, and since the bars are the full width of the
+   window pinned to its top and bottom edges, coming at the window from any
+   direction crosses one. Moving over the pet itself does not wake them: the OS
+   owns those events while the stage is a drag handle. */
+body.ghost.idle #topbar{opacity:0;transform:translateY(-6px)}
+body.ghost.idle #hud{opacity:0;transform:translateY(6px)}
+body.ghost:hover #topbar,body.ghost:hover #hud,
+body.ghost #topbar:hover,body.ghost #hud:hover{opacity:1 !important;transform:none !important}
+body.ghost.idle .drag-hint{opacity:0}
+/* while the mouse is being ignored, nothing should look interactive */
+body.through *{cursor:default !important}
+/* Click-through hides the chrome too, but hovering still brings it back. The
+   window ignores clicks at the OS level and only mouse *moves* are forwarded,
+   so :hover keeps working — which makes hover the way to glance at the HUD
+   without taking focus. `pointer-events:none` here would kill that for nothing:
+   the bars are already unclickable because the whole window is. */
+body.through #topbar,body.through #hud{opacity:0}
+
+/* ---------------------------- top bar ---------------------------- */
+#topbar{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
+  background:linear-gradient(180deg,var(--bg2),var(--bg));
+  border-bottom:1px solid var(--line);
+}
+.who{flex:1;min-width:0}
+.who-line{display:flex;align-items:baseline;gap:6px}
+#buddyName{font-weight:700;font-size:14px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvl{font:600 10px/1 var(--mono);color:var(--bg);background:var(--gold);padding:3px 5px;border-radius:4px;flex:none}
+.xp{height:4px;background:#0f0d18;border-radius:3px;margin-top:5px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .35s ease}
+
+.wallet{display:flex;gap:5px;flex:none}
+.chip{
+  display:flex;align-items:center;gap:4px;padding:5px 8px;border-radius:8px;
+  background:var(--panel);border:1px solid var(--line);font:600 12px/1 var(--mono);
+  transition:.12s;
+}
+.chip:hover{background:var(--panel2);border-color:var(--line2)}
+.chip .unit{color:var(--dimmer);font-size:10px;font-weight:400}
+#pointsChip b{color:var(--gold)}
+#shiniesChip b{color:var(--plum)}
+.chip.crates{background:linear-gradient(180deg,#3a2f56,#2b2340);border-color:#5a4a86}
+.chip.crates .ico{color:var(--gold)}
+.chip.crates.has{animation:nudge 2.4s ease-in-out infinite}
+@keyframes nudge{0%,88%,100%{transform:none}92%{transform:rotate(-5deg) scale(1.06)}96%{transform:rotate(5deg) scale(1.06)}}
+
+.icon-btn{
+  width:30px;height:30px;border-radius:8px;background:var(--panel);
+  border:1px solid var(--line);font-size:15px;line-height:1;flex:none;
+}
+.icon-btn:hover{background:var(--panel2)}
+.icon-btn.sm{width:24px;height:24px;font-size:12px;background:transparent;border-color:transparent;color:var(--dim)}
+.icon-btn.sm:hover{background:var(--panel2);color:var(--ink)}
+#closeBtn:hover{background:#8f3348;color:#fff;border-color:#8f3348}
+.winctl{display:flex;gap:2px;flex:none}
+
+/* ------------------------------ stage ---------------------------- */
+#stage{
+  flex:1;display:flex;align-items:center;justify-content:center;position:relative;
+  background:#0f0d18; overflow:hidden;
+}
+#pet{display:block;image-rendering:pixelated}
+.ctx-badge{
+  position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:6px;
+  padding:4px 9px;border-radius:20px;background:#000000aa;
+  border:1px solid var(--line);font:600 11px/1 var(--mono);backdrop-filter:blur(4px);
+}
+.ctx-badge b{color:var(--gold)}
+.ctx-badge.hot{border-color:var(--gold);box-shadow:0 0 12px #ffcf6b44}
+.drag-hint{
+  position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+  font-size:10px;color:#ffffff18;letter-spacing:.5px;pointer-events:none;
+  transition:opacity .4s ease;
+}
+
+/* ------------------------------- HUD ----------------------------- */
+#hud{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
+  background:linear-gradient(0deg,var(--bg2),var(--bg));border-top:1px solid var(--line);
+}
+.meter{flex:1;min-width:0}
+.meter label,.readout label{display:block;font:600 9px/1 var(--mono);letter-spacing:1px;color:var(--dimmer);text-transform:uppercase;margin-bottom:3px}
+.meter{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center}
+.meter label{grid-column:1/3}
+.bar{height:7px;background:#0f0d18;border-radius:4px;overflow:hidden;border:1px solid #00000060}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .08s linear}
+.bar.flow i{background:linear-gradient(90deg,var(--sky),var(--plum))}
+.meter b{font:700 12px/1 var(--mono);color:var(--gold);min-width:30px;text-align:right}
+.meter:nth-child(2) b{color:var(--plum)}
+
+.readout{display:flex;gap:10px;flex:none;text-align:right}
+.readout b{font:700 13px/1 var(--mono)}
+.readout .big b{font-size:17px;color:var(--gold)}
+.readout .big.hot b{color:var(--rose);text-shadow:0 0 10px #ff8fb066}
+
+/* ---------------------------- overlay ---------------------------- */
+#overlay{
+  position:fixed;inset:0;background:#0b0913e8;backdrop-filter:blur(3px);
+  display:flex;flex-direction:column;z-index:40;
+}
+.sheet{display:flex;flex-direction:column;height:100%}
+#tabs{
+  display:flex;gap:2px;padding:8px 8px 0;background:var(--bg);
+  border-bottom:1px solid var(--line);flex:none;align-items:flex-end;
+}
+#tablist{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#tablist::-webkit-scrollbar{height:0}
+#tabs .close{flex:none;margin-left:6px;align-self:center}
+#tabs button{
+  padding:8px 11px;border-radius:8px 8px 0 0;font-size:12px;font-weight:600;
+  color:var(--dim);white-space:nowrap;border-bottom:2px solid transparent;
+}
+#tabs button:hover{color:var(--ink);background:#ffffff08}
+#tabs button.on{color:var(--gold);border-bottom-color:var(--gold);background:var(--panel)}
+#tabs .close{color:var(--dim);font-size:14px;border-radius:8px;padding:6px 9px}
+#tabs .close:hover{background:#8f3348;color:#fff}
+
+#panel{flex:1;overflow-y:auto;padding:14px}
+#panel::-webkit-scrollbar{width:9px}
+#panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px;border:2px solid var(--bg)}
+
+h2.sec{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dimmer);margin:18px 0 9px;font-weight:700}
+h2.sec:first-child{margin-top:0}
+p.hint{font-size:11.5px;color:var(--dim);margin:-4px 0 10px;line-height:1.5}
+
+/* ----------------------------- cards ----------------------------- */
+.grid{display:grid;gap:8px}
+.grid.g2{grid-template-columns:repeat(2,1fr)}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
+.grid.g4{grid-template-columns:repeat(4,1fr)}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:10px;transition:.12s;position:relative;overflow:hidden;
+}
+.card.click{cursor:pointer}
+.card.click:hover{background:var(--panel2);border-color:var(--line2);transform:translateY(-1px)}
+.card.on{border-color:var(--gold);background:#3a2f1e}
+.card.on::after{content:"✓";position:absolute;top:6px;right:8px;color:var(--gold);font-size:12px;font-weight:700}
+.card.locked{opacity:.4;filter:grayscale(.7)}
+.card .t{font-weight:700;font-size:12.5px;margin-bottom:2px}
+.card .s{font-size:11px;color:var(--dim);line-height:1.4}
+.card .tag{
+  display:inline-block;font:700 9px/1 var(--mono);letter-spacing:.6px;text-transform:uppercase;
+  padding:3px 5px;border-radius:4px;margin-top:6px;color:#15131f;
+}
+
+/* friend cards carry a rendered portrait */
+.friend{display:flex;gap:10px;align-items:center}
+/* portraits render at the scene's native 100x92 — displaying them at any
+   other size would resample the pixel art, so we never scale them */
+.friend img{width:100px;height:92px;image-rendering:pixelated;border-radius:8px;background:#0f0d18;flex:none}
+.card img.port{width:100px;height:92px;image-rendering:pixelated;border-radius:6px;background:#0f0d18;display:block;margin:0 auto}
+.friend .meta{min-width:0;flex:1}
+.friend .perk{font-size:10.5px;color:var(--mint);margin-top:4px;line-height:1.35}
+.mini-xp{height:3px;background:#0f0d18;border-radius:3px;margin-top:5px;overflow:hidden}
+.mini-xp i{display:block;height:100%;background:var(--mint)}
+
+/* wardrobe swatches */
+.sw{width:100%;aspect-ratio:1;border-radius:8px;border:2px solid var(--line);display:flex;overflow:hidden}
+.sw span{flex:1}
+.swatch-name{font-size:10px;text-align:center;margin-top:4px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* rarity colours */
+.r-starter{background:var(--r-starter)} .r-common{background:var(--r-common)}
+.r-uncommon{background:var(--r-uncommon)} .r-rare{background:var(--r-rare)} .r-epic{background:var(--r-epic)}
+.br-starter{border-color:var(--r-starter)!important} .br-common{border-color:var(--r-common)!important}
+.br-uncommon{border-color:var(--r-uncommon)!important} .br-rare{border-color:var(--r-rare)!important}
+.br-epic{border-color:var(--r-epic)!important;box-shadow:0 0 14px #ffcf6b33}
+
+/* uber — the only tier that announces itself */
+.r-uber{background:linear-gradient(90deg,#ff6fd8,#ffcf6b,#7ee0ff,#ff6fd8);background-size:300% 100%;animation:uberflow 3s linear infinite}
+.br-uber{
+  border-color:var(--r-uber)!important;
+  box-shadow:0 0 20px #ff6fd866, inset 0 0 24px #ff6fd81a;
+  animation:uberpulse 2.2s ease-in-out infinite;
+}
+.br-uber .swatch-name,.br-uber .rt{color:#ffd6f2}
+@keyframes uberflow{to{background-position:300% 0}}
+@keyframes uberpulse{
+  0%,100%{box-shadow:0 0 16px #ff6fd855, inset 0 0 20px #ff6fd814}
+  50%{box-shadow:0 0 30px #ff6fd8aa, inset 0 0 28px #ff6fd82a}
+}
+.tag.r-uber{color:#2b0a22;font-weight:800;letter-spacing:1.2px}
+
+/* ---------------------------- controls --------------------------- */
+button.primary{
+  background:var(--gold);color:#241b2e;font-weight:700;padding:9px 16px;
+  border-radius:9px;font-size:13px;transition:.12s;
+}
+button.primary:hover{filter:brightness(1.08)}
+button.primary:disabled{background:var(--line);color:var(--dimmer);cursor:not-allowed;filter:none}
+button.ghost{
+  background:var(--panel);border:1px solid var(--line);padding:7px 12px;border-radius:8px;
+  font-size:12px;font-weight:600;
+}
+button.ghost:hover{background:var(--panel2);border-color:var(--line2)}
+button.danger{border-color:#7a3547;color:#ff9db0}
+button.danger:hover{background:#3a1f28}
+
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .lab{flex:1;min-width:0}
+.row .lab b{display:block;font-size:12.5px}
+.row .lab s{display:block;font-size:11px;color:var(--dim);text-decoration:none;margin-top:2px;line-height:1.4}
+
+input[type=range]{-webkit-appearance:none;width:120px;height:4px;background:var(--line);border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--gold);cursor:pointer}
+input[type=text],input[type=number],textarea{
+  background:#0f0d18;border:1px solid var(--line);border-radius:7px;padding:7px 9px;
+  color:var(--ink);font:inherit;font-size:12px;outline:none;width:100%;
+}
+input:focus,textarea:focus{border-color:var(--gold)}
+textarea{font-family:var(--mono);font-size:11px;resize:vertical;min-height:80px}
+
+.toggle{width:40px;height:22px;border-radius:12px;background:var(--line);position:relative;transition:.16s;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dim);transition:.16s}
+.toggle.on{background:#4a7a5f}
+.toggle.on::after{left:21px;background:var(--mint)}
+
+/* ------------------------------ stats ---------------------------- */
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.tile .n{font:700 18px/1 var(--mono);color:var(--gold)}
+.tile .k{font:600 9px/1 var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--dimmer);margin-top:5px}
+.spark{display:flex;align-items:flex-end;gap:2px;height:44px;margin-top:8px}
+.spark i{flex:1;background:var(--line2);border-radius:2px 2px 0 0;min-height:2px}
+.spark i.hot{background:var(--gold)}
+.axis{display:flex;justify-content:space-between;font:9px/1 var(--mono);color:var(--dimmer);margin-top:4px}
+
+.ach{display:flex;gap:9px;align-items:flex-start;padding:9px;border-radius:9px;background:var(--panel);border:1px solid var(--line);margin-bottom:6px}
+.ach.done{border-color:#4a7a5f;background:#1e2b24}
+.ach .mark{font-size:14px;line-height:1.2;flex:none;width:18px;text-align:center}
+.ach.done .mark{color:var(--mint)}
+.ach .m b{font-size:12.5px} .ach .m s{display:block;font-size:11px;color:var(--dim);text-decoration:none;margin-top:2px}
+.ach .rw{margin-left:auto;font:700 10px/1 var(--mono);color:var(--gold);white-space:nowrap;flex:none;padding-top:2px}
+
+/* ---------------------------- crates ----------------------------- */
+.crate-card{
+  background:linear-gradient(160deg,var(--panel2),var(--panel));
+  border:1px solid var(--line2);border-radius:13px;padding:12px;text-align:center;
+}
+.crate-card .glyph{font-size:30px;line-height:1;margin-bottom:6px;display:block}
+.crate-card .t{font-weight:700;font-size:13px}
+.crate-card .s{font-size:10.5px;color:var(--dim);margin:4px 0 9px;min-height:28px;line-height:1.4}
+.crate-card .odds{display:flex;gap:2px;height:5px;border-radius:3px;overflow:hidden;margin-bottom:9px}
+.crate-card .btns{display:flex;gap:5px}
+.crate-card .btns button{flex:1;padding:7px 0;font-size:11.5px}
+.owned-pill{
+  position:absolute;top:8px;right:9px;font:700 10px/1 var(--mono);
+  background:var(--gold);color:#241b2e;padding:3px 6px;border-radius:20px;
+}
+
+#crateModal{
+  position:fixed;inset:0;z-index:60;background:#07060ef2;
+  display:flex;align-items:center;justify-content:center;
+}
+.crate-stage{text-align:center;padding:20px;width:100%}
+.crate-box{
+  font-size:74px;line-height:1;margin-bottom:10px;display:inline-block;
+  filter:drop-shadow(0 0 24px #ffcf6b55);
+}
+.crate-box.shake{animation:shake .45s ease-in-out}
+.crate-box.pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-13deg) scale(1.05)}45%{transform:rotate(11deg) scale(1.05)}70%{transform:rotate(-7deg)}}
+@keyframes pop{0%{transform:scale(1);opacity:1}60%{transform:scale(1.7);opacity:.7}100%{transform:scale(2.4);opacity:0}}
+.crate-name{font-weight:700;font-size:14px;color:var(--dim);margin-bottom:16px}
+.reveal-row{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.reveal{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;
+  background:var(--panel);border:2px solid var(--line);text-align:left;
+  animation:slide .45s cubic-bezier(.2,1.3,.4,1) both;
+}
+@keyframes slide{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+.reveal img{width:100px;height:92px;image-rendering:pixelated;border-radius:7px;background:#0f0d18;flex:none}
+.reveal .rt{font-weight:700;font-size:13px}
+.reveal .rs{font-size:11px;color:var(--dim);margin-top:2px}
+.reveal .rn{
+  margin-left:auto;font:700 10px/1 var(--mono);padding:4px 7px;border-radius:5px;
+  background:var(--mint);color:#15131f;flex:none;
+}
+.reveal .rn.dupe{background:var(--line2);color:var(--ink)}
+
+/* ---------------------------- toasts ----------------------------- */
+#toasts{position:fixed;left:0;right:0;bottom:12px;z-index:70;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.toast{
+  background:#241f36f0;border:1px solid var(--line2);border-radius:10px;
+  padding:8px 14px;font-size:12px;font-weight:600;
+  box-shadow:0 6px 20px #0009;animation:toastIn .3s ease both;max-width:90%;
+}
+.toast.gold{border-color:var(--gold);color:var(--gold)}
+.toast.mint{border-color:var(--mint);color:var(--mint)}
+.toast.out{animation:toastOut .3s ease both}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-6px)}}
+
+.empty{text-align:center;color:var(--dimmer);font-size:12px;padding:26px 10px;line-height:1.6}
+
+/* ---------------------------- journal ---------------------------- */
+/* Deliberately not a data table — these are notes, so they should read
+   like notes: warm paper tone, a coloured margin in the writer's own
+   fur colour, and the text given room to breathe. */
+.jday{
+  font:700 10px/1 var(--mono);letter-spacing:1.6px;text-transform:uppercase;
+  color:var(--dimmer);margin:18px 0 8px;padding-bottom:5px;
+  border-bottom:1px dashed var(--line);
+}
+.jday:first-of-type{margin-top:4px}
+.jnote{
+  background:linear-gradient(180deg,#262035,#221d30);
+  border:1px solid var(--line);border-left:3px solid var(--gold);
+  border-radius:0 10px 10px 0;padding:11px 13px;margin-bottom:7px;
+}
+.jtext{font-size:13px;line-height:1.6;color:#efe9ff}
+.jmeta{display:flex;align-items:baseline;gap:8px;margin-top:7px}
+.jmeta span:first-child{font:600 11px/1 var(--mono)}
+.jtime{margin-left:auto;font:10px/1 var(--mono);color:var(--dimmer)}
+
+#tabs button{position:relative}
+.dot{
+  position:absolute;top:5px;right:4px;width:6px;height:6px;border-radius:50%;
+  background:var(--mint);box-shadow:0 0 6px var(--mint);
+}

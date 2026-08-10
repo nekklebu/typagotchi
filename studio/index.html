@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Typagotchi — Friend Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+
+<header id="bar">
+  <div class="brand">Friend Studio<span class="sub">a tool, not the game</span></div>
+  <div class="name" id="title">Untitled</div>
+  <div class="files">
+    <select id="libSel" title="Open a copy of an existing friend"></select>
+    <button id="btnNew" class="ghost">New</button>
+    <button id="btnOpen" class="ghost">Open…</button>
+    <button id="btnSave" class="primary">Save .friend.json</button>
+    <button id="btnSource" class="ghost" title="Species entry for src/js/art/species.js">Copy source</button>
+    <button id="btnPng" class="ghost">PNG</button>
+    <input type="file" id="fileIn" accept=".json,.friend.json" hidden>
+  </div>
+</header>
+
+<main id="wrap">
+
+  <!-- ============================ LEFT ============================ -->
+  <aside id="left">
+    <div class="pane">
+      <h3>Tools</h3>
+      <div id="tools" class="tools"></div>
+      <label class="row"><span>Brush</span>
+        <input type="range" id="brush" min="1" max="4" value="1"><b id="brushVal">1</b></label>
+      <label class="row"><span>Zoom</span>
+        <input type="range" id="zoom" min="4" max="12" value="7"><b id="zoomVal">7×</b></label>
+      <div class="checks">
+        <label><input type="checkbox" id="mirror" checked> Mirror <kbd>M</kbd></label>
+        <label><input type="checkbox" id="onion" checked> Other layers</label>
+        <label><input type="checkbox" id="guides" checked> Guides</label>
+        <label><input type="checkbox" id="gridChk" checked> Grid</label>
+      </div>
+      <div class="rowbtns">
+        <button id="undo" class="ghost">↶ Undo</button>
+        <button id="redo" class="ghost">↷ Redo</button>
+        <button id="clearLayer" class="ghost danger">Clear layer</button>
+      </div>
+    </div>
+
+    <div class="pane">
+      <h3>Paint</h3>
+      <p class="hint">You are painting <b>roles</b>, not colours. That is what lets a
+        friend wear all thirty palettes. Draw flat — the outline and the
+        light/shadow are added for you.</p>
+      <div id="paints" class="paints"></div>
+    </div>
+  </aside>
+
+  <!-- ============================ CENTRE ========================== -->
+  <section id="centre">
+    <div id="layers" class="layers"></div>
+    <p class="hint" id="layerHelp"></p>
+    <div class="gridwrap"><canvas id="grid"></canvas></div>
+    <p class="hint" id="status"></p>
+  </section>
+
+  <!-- ============================ RIGHT =========================== -->
+  <aside id="right">
+    <div class="pane">
+      <h3>Live</h3>
+      <div class="preview"><canvas id="preview"></canvas></div>
+      <p class="hint" id="sock">—</p>
+      <label class="row"><span>Palette</span><select id="palSel"></select></label>
+      <label class="row"><span>Backdrop</span><select id="bgSel"></select></label>
+      <label class="row"><span>Hour</span>
+        <input type="range" id="hourSel" min="0" max="23" value="14"><b id="hourVal">14:00</b></label>
+      <label class="check"><input type="checkbox" id="playChk" checked> Animate</label>
+    </div>
+
+    <div class="pane">
+      <h3>Try things on</h3>
+      <label class="row"><span>Hat</span><select id="hatSel"></select></label>
+      <label class="row"><span>Neck</span><select id="neckSel"></select></label>
+      <label class="row"><span>Eyes</span><select id="faceSel"></select></label>
+      <p class="hint">Accessories place themselves from the head you drew. If a hat
+        sits wrong, the head is telling you something.</p>
+    </div>
+
+    <div class="pane">
+      <h3>Who they are</h3>
+      <label class="row"><span>Name</span><input id="fName" type="text"></label>
+      <label class="row"><span>Kind</span><input id="fKind" type="text"></label>
+      <label class="row"><span>id</span><input id="fId" type="text"></label>
+      <label class="col"><span>Blurb</span><textarea id="fBlurb" rows="2"></textarea></label>
+    </div>
+
+    <div class="pane">
+      <h3>Face</h3>
+      <p class="hint">The face is printed on top from these numbers — it is not
+        something you draw. Move them until the eyes land where the head wants them.</p>
+      <label class="row"><span>Eye line</span>
+        <input type="range" id="mEyeY" min="20" max="60"><b id="mEyeYVal"></b></label>
+      <label class="row"><span>Eye gap</span>
+        <input type="range" id="mEyeGap" min="3" max="16"><b id="mEyeGapVal"></b></label>
+      <label class="row"><span>Eye size</span>
+        <input type="range" id="mEyeScale" min="0.5" max="1.6" step="0.05"><b id="mEyeScaleVal"></b></label>
+      <label class="row"><span>Mouth</span>
+        <input type="range" id="mMouthY" min="30" max="66"><b id="mMouthYVal"></b></label>
+      <label class="row"><span>Brow</span>
+        <input type="range" id="mBrowY" min="18" max="55"><b id="mBrowYVal"></b></label>
+      <label class="row"><span>Ear top</span>
+        <input type="range" id="mEarTop" min="10" max="50"><b id="mEarTopVal"></b></label>
+      <label class="row"><span>Eye style</span><select id="sEyes"></select></label>
+      <label class="row"><span>Mouth style</span><select id="sMouth"></select></label>
+      <label class="row"><span>Arms</span><select id="sArm"></select></label>
+      <label class="check"><input type="checkbox" id="sHeadTop">
+        Front layer is the top of the head</label>
+      <p class="hint">Leave that off for ears and horns — a hat goes over them.
+        Turn it on only when the front layer <i>is</i> the highest part of the
+        head, like a frog's eye bulges, so hats rest on it instead.</p>
+    </div>
+  </aside>
+</main>
+
+<div id="srcWrap" class="hidden">
+  <div class="srcbox">
+    <h3>Paste into <code>src/js/art/species.js</code></h3>
+    <textarea id="srcBox" spellcheck="false"></textarea>
+    <button class="primary" onclick="document.getElementById('srcWrap').classList.add('hidden')">Done</button>
+  </div>
+</div>
+
+<!-- the game's own art pipeline, borrowed so a friend drawn here is built
+     exactly the way a built-in one is -->
+<script src="../src/js/art/pixbuf.js"></script>
+<script src="../src/js/art/palettes.js"></script>
+<script src="../src/js/art/species.js"></script>
+<script src="../src/js/art/faces.js"></script>
+<script src="../src/js/art/accessories.js"></script>
+<script src="../src/js/art/renderer.js"></script>
+<script src="../src/js/art/anim.js"></script>
+<!-- the ten, exported as editable charmaps -->
+<script src="friends/library.js"></script>
+<!-- the studio itself -->
+<script src="js/doc.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+<title>Typagotchi</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="app">
+  <!-- #stage is FIRST in the DOM on purpose. Chromium resolves
+       -webkit-app-region as native window-region arithmetic in DOM order
+       (z-index is irrelevant): each `drag` element unions into the region,
+       each `no-drag` subtracts. The stage covers the whole window in overlay
+       mode, so it has to come before the bars — otherwise it re-covers them
+       and the entire window becomes an unclickable title bar.
+       Visual order is restored with flex `order` in app.css. -->
+  <main id="stage">
+    <canvas id="pet" width="400" height="368"></canvas>
+    <div id="ctxBadge" class="ctx-badge hidden"><span id="ctxLabel">Idle</span><b id="ctxMult">×1</b></div>
+    <div id="dragHint" class="drag-hint">drag to move · Alt+Shift+B for the menu</div>
+  </main>
+
+  <header id="topbar">
+    <div class="who">
+      <div class="who-line">
+        <span id="buddyName">Momo</span>
+        <span id="buddyLvl" class="lvl">Lv 1</span>
+      </div>
+      <div class="xp" title="XP to next level"><i id="xpFill"></i></div>
+    </div>
+    <div class="wallet">
+      <button class="chip" id="pointsChip" title="Points — spend on crates">
+        <b id="points">0</b><span class="unit">pts</span>
+      </button>
+      <button class="chip" id="shiniesChip" title="Shinies — from duplicates, spend in the Exchange">
+        <b id="shinies">0</b><span class="unit">✦</span>
+      </button>
+      <button class="chip crates" id="cratesChip" title="Unopened crates">
+        <span class="ico">▣</span><b id="crateCount">0</b>
+      </button>
+    </div>
+    <button id="menuBtn" class="icon-btn" title="Menu">☰</button>
+    <div class="winctl">
+      <button id="minBtn" class="icon-btn sm" title="Minimise">–</button>
+      <button id="closeBtn" class="icon-btn sm" title="Close">✕</button>
+    </div>
+  </header>
+
+  <footer id="hud">
+    <div class="meter" title="Combo — builds as you type, decays when you stop">
+      <label>combo</label>
+      <div class="bar"><i id="comboFill"></i></div>
+      <b id="comboVal">0</b>
+    </div>
+    <div class="meter" title="Flow — how steady your rhythm is. Consistency beats speed.">
+      <label>flow</label>
+      <div class="bar flow"><i id="flowFill"></i></div>
+      <b id="flowVal">0%</b>
+    </div>
+    <div class="readout">
+      <div><label>wpm</label><b id="wpmVal">0</b></div>
+      <div><label>acc</label><b id="accVal">100%</b></div>
+      <div class="big" id="multBox"><label>total</label><b id="multVal">×1.0</b></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ============================ MENU ============================ -->
+<div id="overlay" class="hidden">
+  <div class="sheet">
+    <!-- The tab strip scrolls; the close button lives outside it so a long
+         strip can never push it off-screen (which is exactly what adding the
+         Journal tab did). -->
+    <nav id="tabs">
+      <div id="tablist">
+        <button data-tab="friends" class="on">Friends</button>
+        <button data-tab="wardrobe">Wardrobe</button>
+        <button data-tab="crates">Crates</button>
+        <button data-tab="journal">Journal<i id="journalDot" class="dot hidden"></i></button>
+        <button data-tab="stats">Stats</button>
+        <button data-tab="sound">Sound</button>
+        <button data-tab="settings">Settings</button>
+      </div>
+      <button id="closeMenu" class="close" title="Close">✕</button>
+    </nav>
+    <div id="panel"></div>
+  </div>
+</div>
+
+<!-- ======================= CRATE CEREMONY ======================= -->
+<div id="crateModal" class="hidden">
+  <div class="crate-stage">
+    <div id="crateBox" class="crate-box"><span id="crateGlyph">▣</span></div>
+    <div id="crateName" class="crate-name"></div>
+    <div id="revealRow" class="reveal-row"></div>
+    <button id="crateDone" class="primary hidden">Nice</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="js/art/pixbuf.js"></script>
+<script src="js/art/palettes.js"></script>
+<script src="js/art/species.js"></script>
+<script src="js/art/faces.js"></script>
+<script src="js/art/accessories.js"></script>
+<script src="js/art/renderer.js"></script>
+<script src="js/art/anim.js"></script>
+<script src="js/game/crypto.js"></script>
+<script src="js/game/state.js"></script>
+<script src="js/game/scoring.js"></script>
+<script src="js/game/audio.js"></script>
+<script src="js/game/lootbox.js"></script>
+<script src="js/game/achievements.js"></script>
+<script src="js/game/journal.js"></script>
+<script src="js/game/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

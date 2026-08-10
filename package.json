@@ -1,0 +1,38 @@
+{
+  "name": "typagotchi",
+  "productName": "Typagotchi",
+  "version": "1.0.0",
+  "description": "A tiny pixel companion that types along with you, and levels up while you do.",
+  "main": "main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "art": "node tools/dump.js all",
+    "check": "node tools/selftest.js",
+    "economy": "node tools/economy.js"
+  },
+  "dependencies": {
+    "node-llama-cpp": "^3.19.1",
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.typagotchi.app",
+    "productName": "Typagotchi",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "files": [
+      "**/*",
+      "!**/.models/**"
+    ],
+    "asarUnpack": [
+      "main/foreground.ps1"
+    ]
+  }
+}

@@ -1,0 +1,144 @@
+/* =============================================================
+   studio.css — the tool's own skin
+   Deliberately not the game's stylesheet: this is a desk tool, so
+   it is denser, flatter and less precious than the pet window.
+   ============================================================= */
+:root{
+  --bg:#15121e; --pane:#1d1929; --pane2:#251f34; --line:#332b47;
+  --ink:#efe9ff; --dim:#a396c4; --dimmer:#6f6490;
+  --mint:#7ee0c0; --gold:#ffd970; --rose:#ff9dc0; --blue:#8fb8ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:13px/1.45 ui-sans-serif,system-ui,'Segoe UI',sans-serif;
+  overflow:hidden;
+}
+kbd{
+  font:10px ui-monospace,monospace; background:var(--pane2);
+  border:1px solid var(--line); border-radius:3px; padding:0 3px; color:var(--dim);
+}
+code{font:11px ui-monospace,monospace;color:var(--mint)}
+
+/* ---- top bar ---- */
+#bar{
+  display:flex; align-items:center; gap:14px; padding:8px 12px;
+  background:var(--pane); border-bottom:1px solid var(--line);
+}
+.brand{font-weight:700;letter-spacing:.2px}
+.brand .sub{display:block;font-weight:400;font-size:10px;color:var(--dimmer)}
+#bar .name{color:var(--gold);font-weight:600}
+#bar .files{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+button{
+  font:inherit; font-size:12px; padding:5px 10px; border-radius:6px;
+  border:1px solid var(--line); background:var(--pane2); color:var(--ink);
+  cursor:pointer;
+}
+button:hover{border-color:var(--dim)}
+button.primary{background:var(--mint);color:#14231f;border-color:transparent;font-weight:600}
+button.ghost{background:transparent}
+button.danger:hover{border-color:var(--rose);color:var(--rose)}
+select,input[type=text],textarea{
+  font:inherit; font-size:12px; background:var(--pane2); color:var(--ink);
+  border:1px solid var(--line); border-radius:6px; padding:4px 6px; min-width:0;
+}
+textarea{resize:vertical;width:100%}
+input[type=range]{accent-color:var(--mint);width:100%}
+input[type=checkbox]{accent-color:var(--mint)}
+
+/* ---- layout ---- */
+#wrap{display:grid;grid-template-columns:210px minmax(0,1fr) 270px;height:calc(100% - 45px)}
+#left,#right{overflow-y:auto;background:var(--pane);padding:10px;display:flex;flex-direction:column;gap:10px}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+#centre{overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+
+.pane{background:var(--pane2);border:1px solid var(--line);border-radius:8px;padding:9px}
+.pane h3{margin:0 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.hint{margin:6px 0 0;font-size:11px;color:var(--dimmer);line-height:1.5}
+.hint b{color:var(--dim)}
+#status{min-height:1.4em}
+#status.bad{color:var(--rose)}
+
+.row{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:11px;color:var(--dim)}
+.row>span{flex:0 0 62px}
+.row>input,.row>select{flex:1}
+.row>b{flex:0 0 34px;text-align:right;color:var(--ink);font:11px ui-monospace,monospace}
+.col{display:block;margin-top:6px;font-size:11px;color:var(--dim)}
+.col>span{display:block;margin-bottom:3px}
+.check{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--dim)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px;font-size:11px;color:var(--dim)}
+.checks label{display:flex;align-items:center;gap:4px}
+.rowbtns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.rowbtns button{flex:1;font-size:11px;padding:4px 6px}
+
+/* ---- tools ---- */
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tool{padding:7px 0;font-size:15px;line-height:1}
+.tool.on{background:var(--mint);color:#14231f;border-color:transparent}
+
+/* ---- paints ---- */
+.paints{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.swatch{
+  display:flex;align-items:center;gap:7px;padding:4px 6px;
+  background:transparent;border:1px solid transparent;text-align:left;font-size:11px;
+}
+.swatch:hover{border-color:var(--line)}
+.swatch.on{background:var(--pane);border-color:var(--mint)}
+.swatch i{
+  width:15px;height:15px;border-radius:4px;flex:none;
+  border:1px solid rgba(0,0,0,.45);
+}
+.swatch i.empty{
+  background:
+    linear-gradient(45deg,#3a3350 25%,transparent 25%,transparent 75%,#3a3350 75%),
+    linear-gradient(45deg,#3a3350 25%,#252030 25%,#252030 75%,#3a3350 75%);
+  background-size:8px 8px;background-position:0 0,4px 4px;
+}
+
+/* ---- layer tabs ---- */
+.layers{display:flex;gap:4px}
+.layer{
+  text-transform:capitalize;font-size:12px;padding:5px 14px;
+}
+.layer.on{background:var(--gold);color:#2a2010;border-color:transparent;font-weight:600}
+.layer.blank{opacity:.55}
+.layer.blank::after{content:' ·';color:var(--dimmer)}
+
+/* ---- the grid ---- */
+.gridwrap{
+  border:1px solid var(--line);border-radius:8px;overflow:hidden;
+  background:#141120;line-height:0;
+}
+#grid{display:block;cursor:crosshair;touch-action:none}
+
+/* ---- preview ---- */
+.preview{
+  background:
+    linear-gradient(45deg,#1a1727 25%,transparent 25%,transparent 75%,#1a1727 75%),
+    linear-gradient(45deg,#1a1727 25%,#221d31 25%,#221d31 75%,#1a1727 75%);
+  background-size:16px 16px;background-position:0 0,8px 8px;
+  border:1px solid var(--line);border-radius:8px;
+  display:flex;justify-content:center;padding:6px;
+}
+#preview{image-rendering:pixelated;max-width:100%}
+#sock{font:10px ui-monospace,monospace;color:var(--dim)}
+#sock b{color:var(--dimmer);font-weight:400}
+
+/* ---- source dialog ---- */
+.hidden{display:none!important}
+#srcWrap{
+  position:fixed;inset:0;background:#0b0913e0;display:flex;
+  align-items:center;justify-content:center;padding:30px;z-index:50;
+}
+.srcbox{
+  background:var(--pane);border:1px solid var(--line);border-radius:10px;
+  padding:14px;width:min(820px,100%);display:flex;flex-direction:column;gap:9px;
+}
+.srcbox h3{margin:0;font-size:12px;color:var(--dim);font-weight:600}
+#srcBox{
+  height:52vh;font:11px/1.4 ui-monospace,monospace;
+  background:#141120;color:var(--mint);
+}
