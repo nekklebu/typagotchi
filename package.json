@@ -9,6 +9,8 @@
     "start": "electron .",
     "build": "electron-builder",
     "art": "node tools/dump.js all",
+    "engine": "node tools/build-engine.js",
+    "engine:check": "node tools/build-engine.js --check",
     "check": "node tools/selftest.js",
     "economy": "node tools/economy.js"
   },

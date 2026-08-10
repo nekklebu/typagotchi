@@ -33,8 +33,8 @@ global.document = {
 };
 
 const SRC = path.join(__dirname, '..', 'src', 'js');
-for (const f of ['art/pixbuf.js', 'art/palettes.js', 'art/species.js', 'art/faces.js', 'art/accessories.js',
-  'art/renderer.js', 'art/anim.js', 'game/crypto.js', 'game/state.js', 'game/scoring.js',
+for (const f of ['art/_engine.js', 'art/_content.js',
+  'game/crypto.js', 'game/state.js', 'game/scoring.js',
   'game/audio.js', 'game/lootbox.js', 'game/achievements.js']) {
   eval(fs.readFileSync(path.join(SRC, f), 'utf8'));
 }
